@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Visor 3D - Yx</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        #panel { position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(0,0,0,0.8); color: white; padding: 15px; border-radius: 10px; border: 1px solid #00d4ff; }
+        select { width: 100%; padding: 8px; margin-top: 10px; }
+        #status { font-size: 12px; margin-top: 10px; color: #0f0; }
+    </style>
+</head>
+<body>
+    <div id="panel">
+        <h3>Sistema Solar 3D</h3>
+        <select id="selector">
+            <option value="tierra">Tierra</option>
+            <option value="marte">Marte</option>
+            <option value="jupiter">Júpiter</option>
+            <option value="saturno">Saturno</option>
+        </select>
+        <div id="status">Estado: Listo</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const escena = new THREE.Scene();
+        const camara = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const render = new THREE.WebGLRenderer({ antialias: true });
+        render.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(render.domElement);
+        
+        escena.add(new THREE.AmbientLight(0xffffff, 1.5));
+        camara.position.z = 5;
+
+        class Astro {
+            constructor(archivo) {
+                this.archivo = archivo;
+                this.mesh = null;
+            }
+            crear() {
+                const geo = new THREE.SphereGeometry(2, 64, 64);
+                const loader = new THREE.TextureLoader();
+                // Intentamos cargar .jpg normal, si falla intentamos .jpg.jpg por si Windows lo duplicó
+                loader.load(this.archivo, (tex) => {
+                    this.aplicarMaterial(geo, tex);
+                }, undefined, () => {
+                    loader.load(this.archivo + ".jpg", (tex2) => {
+                        this.aplicarMaterial(geo, tex2);
+                    });
+                });
+            }
+            aplicarMaterial(geo, tex) {
+                const mat = new THREE.MeshStandardMaterial({ map: tex });
+                if(this.mesh) escena.remove(this.mesh);
+                this.mesh = new THREE.Mesh(geo, mat);
+                escena.add(this.mesh);
+            }
+            rotar() { if(this.mesh) this.mesh.rotation.y += 0.005; }
+        }
+
+        // Nombres basados en tu imagen (earth, mars, jupiter, saturn)
+        class Tierra extends Astro { constructor() { super("earth.jpg"); } }
+        class Marte extends Astro { constructor() { super("mars.jpg"); } }
+        class Jupiter extends Astro { constructor() { super("jupiter.jpg"); } }
+        class Saturno extends Astro { constructor() { super("saturn.jpg"); } }
+
+        let actual = new Tierra();
+        actual.crear();
+
+        document.getElementById('selector').onchange = (e) => {
+            const v = e.target.value;
+            if(v === 'tierra') actual = new Tierra();
+            else if(v === 'marte') actual = new Marte();
+            else if(v === 'jupiter') actual = new Jupiter();
+            else if(v === 'saturno') actual = new Saturno();
+            actual.crear();
+        };
+
+        function loop() {
+            requestAnimationFrame(loop);
+            if(actual) actual.rotar();
+            render.render(escena, camara);
+        }
+        loop();
+    </script>
+</body>
+</html>
